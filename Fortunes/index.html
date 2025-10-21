@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fortune Cookie</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.7.0/p5.min.js"></script>
+    <style>
+        @font-face {
+            font-family: 'CustomFont';
+            src: url('fonts/font.ttf') format('truetype');
+        }
+        
+        * {
+            font-family: 'CustomFont', -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif;
+        }
+        
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+        }
+        
+        .input-area {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 90%;
+            max-width: 300px;
+            z-index: 100;
+        }
+        
+        #wisdom-input {
+            padding: 18px 24px;
+            border: none;
+            background: white;
+            color: #dc2626;
+            font-size: 18px;
+            text-align: center;
+            outline: none;
+            border-radius: 8px;
+            font-weight: 400;
+            letter-spacing: 1px;
+        }
+        
+        #wisdom-input::placeholder {
+            color: #dc262680;
+            letter-spacing: 1px;
+        }
+        
+        #exchange-btn {
+            padding: 16px 20px;
+            border: none;
+            background: none;
+            color: white;
+            font-size: 16px;
+            font-weight: 400;
+            text-transform: capitalize;
+            letter-spacing: 2px;
+            cursor: pointer;
+            border: 1px solid rgba(255,255,255,0.4);
+            transition: all 0.2s;
+            border-radius: 8px;
+        }
+        
+        #exchange-btn:hover {
+            background: rgba(255,255,255,0.1);
+        }
+        
+        .fortune-text {
+            position: fixed;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: white;
+            font-size: 22px;
+            line-height: 1.5;
+            text-align: center;
+            max-width: 320px;
+            width: 90%;
+            opacity: 0;
+            transition: opacity 0.4s;
+            cursor: pointer;
+            letter-spacing: 1.5px;
+        }
+        
+        .fortune-text.show {
+            opacity: 1;
+        }
+        
+        .count-display {
+            position: fixed;
+            top: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: rgba(255,255,255,0.9);
+            font-size: 28px;
+            font-weight: 300;
+            text-align: center;
+            letter-spacing: 3px;
+        }
+        
+        .count-number {
+            display: none;
+        }
+        
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="count-display" class="count-display">
+        <span class="count-number">0</span>
+        <div>Life Lesson Database</div>
+    </div>
+
+    <div id="input-section" class="input-area">
+        <input type="text" id="wisdom-input" placeholder="Enter your wisdom">
+        <button id="exchange-btn">Exchange</button>
+    </div>
+    
+    <div id="fortune-display" class="fortune-text hidden">
+        <div id="fortune-content"></div>
+        <div style="font-size: 13px; margin-top: 20px; opacity: 0.8; letter-spacing: 2px;">Thank you</div>
+    </div>
+
+    <script>
+        window.cookieImages = [];
+        window.currentFrame = 0;
+        window.fortuneCount = 0;
+
+        const FORTUNES = [
+            "the greatest risk is not taking one",
+            "your creativity will shine today", 
+            "a dream you have will come true",
+            "hard work pays off soon",
+            "a pleasant surprise awaits you",
+            "new perspective brings clarity",
+            "trust your instincts today",
+            "something beautiful is coming",
+            "wisdom comes from experience",
+            "the best time is now"
+        ];
+
+        function preload() {
+            for (let i = 1; i <= 4; i++) {
+                window.cookieImages.push(loadImage(`images/cookie${i}.jpg`));
+            }
+        }
+
+        function setup() {
+            createCanvas(windowWidth, windowHeight);
+            imageMode(CENTER);
+            
+            const saved = localStorage.getItem('fortuneCount');
+            if (saved) {
+                window.fortuneCount = parseInt(saved);
+            }
+            updateCountDisplay();
+            
+            document.getElementById('exchange-btn').addEventListener('click', showFortune);
+            document.getElementById('wisdom-input').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') showFortune();
+            });
+            document.getElementById('fortune-display').addEventListener('click', reset);
+        }
+
+        function draw() {
+            background(212, 0, 0);
+            
+            window.currentFrame += 0.08;
+            let frameIndex = floor(window.currentFrame) % window.cookieImages.length;
+            
+            if (window.cookieImages.length > 0) {
+                let imgSize = min(width * 0.7, height * 0.6, 350);
+                let img = window.cookieImages[frameIndex];
+                if (img) {
+                    let imgRatio = img.height / img.width;
+                    image(img, width / 2, height * 0.4, imgSize, imgSize * imgRatio);
+                }
+            }
+        }
+
+        function showFortune() {
+            const input = document.getElementById('wisdom-input');
+            const inputSection = document.getElementById('input-section');
+            const fortuneDisplay = document.getElementById('fortune-display');
+            const fortuneContent = document.getElementById('fortune-content');
+            
+            if (!input.value.trim()) {
+                input.style.backgroundColor = '#ffebee';
+                setTimeout(() => {
+                    input.style.backgroundColor = 'white';
+                }, 1000);
+                return;
+            }
+            
+            window.fortuneCount++;
+            updateCountDisplay();
+            localStorage.setItem('fortuneCount', window.fortuneCount);
+            
+            inputSection.classList.add('hidden');
+            
+            const randomFortune = FORTUNES[Math.floor(Math.random() * FORTUNES.length)];
+            fortuneContent.textContent = randomFortune;
+            
+            fortuneDisplay.classList.remove('hidden');
+            setTimeout(() => fortuneDisplay.classList.add('show'), 100);
+        }
+
+        function reset() {
+            const input = document.getElementById('wisdom-input');
+            const inputSection = document.getElementById('input-section');
+            const fortuneDisplay = document.getElementById('fortune-display');
+            
+            fortuneDisplay.classList.remove('show');
+            setTimeout(() => {
+                fortuneDisplay.classList.add('hidden');
+                inputSection.classList.remove('hidden');
+                input.value = '';
+            }, 400);
+        }
+
+        function updateCountDisplay() {
+            document.querySelector('.count-number').textContent = window.fortuneCount;
+        }
+
+        function windowResized() {
+            resizeCanvas(windowWidth, windowHeight);
+        }
+    </script>
+</body>
+</html>
